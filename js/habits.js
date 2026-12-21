@@ -22,6 +22,13 @@ const breakOn    = (h, k) => (h.breaks || []).find(b => k >= b.from && (!b.to ||
 const isArchived = h => !!h.end && h.end < todayKey();
 const isActiveOn = (h, k) => k >= h.start && (!h.end || k <= h.end) && !!versionAt(h, k) && !breakOn(h, k);
 const isPause    = k => db.pauses.includes(k);
+// Erfasst Mengen? (mit Tagesziel = v.amount, oder nur zählen = h.count)
+const isQtyHabit = h => !!(h.count || h.versions.some(v => v.amount));
+function qtyStep(h, v){
+  if (h.step > 0) return h.step;
+  const a = (v || curVersion(h)).amount;
+  return !a ? 10 : a <= 20 ? 1 : a <= 100 ? 5 : a <= 2000 ? 50 : 500;
+}
 const logVal     = (k, id) => db.log[k] ? db.log[k][id] : undefined;
 const isMini     = (k, id) => !!(db.mini[k] && db.mini[k][id]);
 const activeHabits = () => db.habits.filter(h => !isArchived(h)).sort(bySlot);
@@ -205,6 +212,7 @@ const TEMPLATES = [
   { emoji:'📖', name:'Lesen', kind:'days', days:ALL_DAYS, amount:10, unit:'Seiten', mini:'1 Seite', slot:'evening', color:'#ffb27a' },
   { emoji:'🧘', name:'Meditieren', kind:'days', days:ALL_DAYS, timer:5, mini:'3 tiefe Atemzüge', slot:'morning', color:'#9d8cff', plan:'Wenn ich aufgestanden bin, dann meditiere ich 5 Minuten.' },
   { emoji:'💪', name:'Training', kind:'weekly', perWeek:3, mini:'10 Liegestütze', slot:'day', color:'#ff8fb8' },
+  { emoji:'🤜', name:'Liegestütze', kind:'days', days:ALL_DAYS, count:true, unit:'Liegestütze', step:10, mini:'5 Liegestütze', slot:'any', color:'#ff8a8a' },
   { emoji:'🚶', name:'Spazieren', kind:'days', days:ALL_DAYS, mini:'5 Minuten raus', slot:'day', color:'#7cc4ff' },
   { emoji:'😴', name:'Vor 23 Uhr schlafen', kind:'days', days:ALL_DAYS, slot:'evening', color:'#c79bff' },
   { emoji:'📵', name:'Kein Handy am Morgen', kind:'days', days:ALL_DAYS, mini:'erste 10 Minuten', slot:'morning', color:'#ffd27a' },

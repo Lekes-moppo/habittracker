@@ -59,7 +59,6 @@ views.stats = () => {
       <div class="legend">wenig <i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i> alles geschafft <span class="gap"></span><i class="z"></i> Pausentag <span class="gap"></span><i class="l0"></i> nichts geschafft</div>
     </section>
     <div class="side-col">
-    ${yearGoals(y).length ? goalsCard(y) : ''}
     <section class="card">
       <div class="card-h"><div><h2>Monate</h2><div class="sub">Antippen für den Rückblick als Story</div></div></div>
       <div class="months">${bars}</div>

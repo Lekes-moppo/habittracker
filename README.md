@@ -13,10 +13,12 @@ Reines HTML/CSS/JS ohne Build-Schritt, Daten in `localStorage["habit2027.v1"]`, 
 | `js/habits.js` | Rhythmus, Abhaken (`setVal`), Tagesquote (`dayScore`), Serien mit Joker, Rekord, Vorlagen, Emojis |
 | `js/ui.js` | Register `actions/forms/views`, Fenster, `ask`, Konfetti, Zurück-Taste, `go(view)` |
 | `js/scene.js` | Landschaft oben: Tageszeit, Jahreszeit (Schnee/Blüten/Blätter), Laternen = Gewohnheiten des Tages, Feuerwerk am perfekten Tag |
-| `js/views/today.js` | „Heute“: Kacheln, Wochenleiste, Stimmung, Serien, Detailfenster |
+| `js/views/today.js` | „Heute“: Kacheln, Wochenleiste, Stimmung, Serien, Detailfenster, Mengen-Fenster (Schnellknöpfe). Mengen-Gewohnheiten: `h.count` (nur zählen) bzw. `v.amount` (Tagesziel), `h.step` = Schritt pro Tipp |
 | `js/editor.js` | Gewohnheit anlegen/bearbeiten (Rhythmus-Änderung = neue Version ab heute) |
 | `js/views/*.js` | Statistik (Jahr in Pixeln), Gewohnheiten, Journal, Training, Einstellungen |
-| `js/goals.js` | Ziele fürs Jahr (aus Gewohnheit zählen, Mengen summieren oder selbst +1), „auf Kurs“-Strich |
+| `js/goals.js` | Ziele: Datenmodell, Status („auf Kurs“, „≈ X pro Tag“), Formular, kompakte Karte auf „Heute“. Arten: aus Gewohnheit (wie oft / Menge, pro Woche/Monat/Jahr), selbst zählen, Wert erreichen (Pace, Gewicht), Etappen (Klausuren) |
+| `js/views/goals.js` | Bereich „Ziele“ und Detailansicht (Verlauf, Werte eintragen, Etappen abhaken) |
+| `js/dayview.js` | Tagesfenster aus der Statistik: vergangene Tage nachtragen |
 | `js/timer.js` | Vollbild-Timer für Gewohnheiten mit Dauer (`Habit.timer` in Minuten), Gong, hakt automatisch ab |
 | `js/recap.js` | Monatsrückblick als Story (Hinweis auf „Heute“ in den ersten 7 Tagen des Monats) |
 | `js/migrate.js` | Übernahme aus dem Zielplaner, Sicherung als Datei |
@@ -34,3 +36,10 @@ Bei jeder Änderung in `sw.js` die Nummer in `CACHE` erhöhen (neue Dateien auch
 ## Testen
 Testseite im Scratchpad: `index.html` kopieren, Pfade absolut machen, vor `util.js` Testdaten in `localStorage` legen,
 Fehler sammeln, mit headless Edge `--dump-dom` / `--screenshot` prüfen (Handy-Breite über `<iframe style="width:400px">`).
+
+**Handy-Simulation:** `tools/phone.mjs` (außerhalb von `app/`, wird nicht hochgeladen) steuert Edge per DevTools wie ein
+Android-Handy: Touch, Wischen, Scrollen, Zurück-Taste, Tastatur (`P.keyboard(true)`), `hover:none`.
+Aufruf: `node tools/phone.mjs szenario.mjs` – das Szenario exportiert `async P => { await P.open(url); await P.tap(sel); … }`.
+Breite/Höhe über `PW`/`PH` (z. B. 360×760 für schmale Handys). Bilder landen als `p-<name>.png` im Ordner `SP` (Standard: aktueller Ordner).
+Wichtige Prüfungen: keine Seite breiter als der Bildschirm (sonst zoomt Android heraus und die Leiste rutscht weg),
+Leiste antippbar nach dem Scrollen, Tastatur verdeckt nichts.

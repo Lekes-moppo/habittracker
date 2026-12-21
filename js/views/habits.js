@@ -22,7 +22,6 @@ views.habits = () => {
       : `<div class="empty small"><div class="big">🌱</div><p>Noch keine Gewohnheiten.</p><button class="btn primary" data-action="h-new">＋ Erste Gewohnheit anlegen</button></div>`}
     </section>
     <div class="side-col">
-      ${act.length ? goalsCard() : ''}
       ${ideas.length ? `<section class="card"><div class="card-h"><div><h2>Ideen</h2><div class="sub">Antippen, anpassen, fertig</div></div></div>
         <div class="chips">${ideas.map(x => `<button class="chip-btn" data-action="h-new" data-tpl="${x.i}">${x.t.emoji} ${esc(x.t.name)}</button>`).join('')}</div></section>` : ''}
       <section class="card tips"><div class="card-h"><h2>So klappt’s</h2></div>

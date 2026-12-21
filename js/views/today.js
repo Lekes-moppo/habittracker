@@ -69,10 +69,13 @@ function tileHTML(h, k, i){
   if (flex) { const fp = flexProgress(h, wKey(parseD(k))); meta = fp ? `<span class="${fp.got >= fp.target ? 'ok' : ''}">${fmtNum(fp.got)} von ${fp.target}× diese Woche</span>` : ''; }
   else meta = st.n ? `<span class="fire">🔥 ${st.n}</span><span>${st.unit}</span>` : `<span>${done ? 'Los geht’s!' : 'Heute starten'}</span>`;
   if (mini) meta += `<span class="mini-tag">⚡ Mini</span>`;
-  const amount = v.amount && !mini ? `<div class="amt"><button data-action="h-step" data-id="${h.id}" data-d="${k}" data-s="-1" aria-label="weniger">−</button>
-      <button class="amt-v" data-action="h-amt" data-id="${h.id}" data-d="${k}">${fmtNum(val)} / ${fmtNum(v.amount)}${h.unit ? `<span class="u"> ${esc(h.unit)}</span>` : ''}</button>
-      <button data-action="h-step" data-id="${h.id}" data-d="${k}" data-s="1" aria-label="mehr">+</button></div>
-      <div class="bar"><i style="width:${Math.min(1, c) * 100}%"></i></div>` : '';
+  const qty = isQtyHabit(h), hg = qty && habitGoal(h), gs = hg && goalStatus(hg);
+  if (gs) meta += `<span class="g-tag ${gs.reached ? 'win' : ''}">🎯 ${fmtNum(gs.v)}/${fmtNum(gs.t)}</span>`;
+  const barP = v.amount ? Math.min(1, c) : gs ? gs.p : null;
+  const amount = qty && !mini ? `<div class="amt"><button data-action="h-step" data-id="${h.id}" data-d="${k}" data-s="-1" aria-label="weniger">−</button>
+      <button class="amt-v" data-action="h-amt" data-id="${h.id}" data-d="${k}">${fmtNum(val)}${v.amount ? ` / ${fmtNum(v.amount)}` : ''}${h.unit ? `<span class="u"> ${esc(h.unit)}</span>` : ''}</button>
+      <button data-action="h-step" data-id="${h.id}" data-d="${k}" data-s="1" aria-label="plus ${qtyStep(h, v)}">+${qtyStep(h, v) > 1 ? qtyStep(h, v) : ''}</button></div>
+      ${barP != null ? `<div class="bar ${gs && !v.amount ? 'gbar' : ''}"><i style="width:${barP * 100}%"></i></div>` : ''}` : '';
   const nm = !done && !fut && k === tk && missedLast(h, k) ? `<div class="nm">💪 Nie zweimal verpassen</div>` : '';
   const miniBtn = !done && !fut && h.mini ? `<button class="mini-btn" data-action="h-mini" data-id="${h.id}" data-d="${k}">⚡ Mini: ${esc(h.mini)}</button>` : '';
   const prog = h.programId && typeof tpProgram === 'function' && tpProgram(h.programId);
@@ -215,7 +218,7 @@ function paintAfter(h, k){
 }
 function changeVal(h, k, val, mini, ev){
   if (k > todayKey()) return toast('Das geht erst an dem Tag 😉');
-  const before = dayScore(k).p, wasDone = creditOn(h, k) >= .999;
+  const before = dayScore(k).p, wasDone = creditOn(h, k) >= .999, gBefore = goalsReached();
   setVal(k, h.id, val, mini); save();
   if (ui.view === 'today') paintAfter(h, k); else if (modalOpen) needRender = true; else render();
   const nowDone = creditOn(h, k) >= .999, after = dayScore(k).p;
@@ -228,11 +231,13 @@ function changeVal(h, k, val, mini, ev){
     else if (mini) toast('⚡ Mini-Version zählt – Serie gerettet!');
   }
   if (after >= .999 && !(before >= .999)) setTimeout(() => { celebrate(); toast('Perfekter Tag! 🎉'); }, 250);
+  celebrateGoals(gBefore);
 }
 actions['h-toggle'] = (el, e) => {
   e.stopPropagation();
-  const h = habitById(el.dataset.id), k = el.dataset.d, v = versionAt(h, k);
-  changeVal(h, k, creditOn(h, k) >= .999 ? 0 : (v.amount || 1), false, e);
+  const h = habitById(el.dataset.id), k = el.dataset.d, v = versionAt(h, k), done = creditOn(h, k) >= .999;
+  if (qtyAsk(h, k)) return openQty(h, k);
+  changeVal(h, k, done ? 0 : (v.amount || 1), false, e);
 };
 actions['h-mini'] = (el, e) => {
   e.stopPropagation();
@@ -240,25 +245,45 @@ actions['h-mini'] = (el, e) => {
   if (modalOpen) closeModal();
   changeVal(h, k, versionAt(h, k).amount || 1, true, e);
 };
+// Mengen: ohne Tagesziel (oder schon erledigt) lieber eintragen statt blind setzen/löschen
+function qtyAsk(h, k){
+  const v = versionAt(h, k) || curVersion(h), done = creditOn(h, k) >= .999;
+  return isQtyHabit(h) && k <= todayKey() && (done ? (logVal(k, h.id) || 0) > 0 && !isMini(k, h.id) : !v.amount);
+}
 actions['h-step'] = (el, e) => {
   e.stopPropagation();
   const h = habitById(el.dataset.id), k = el.dataset.d, v = versionAt(h, k), cur = logVal(k, h.id) || 0;
-  const step = v.amount <= 20 ? 1 : v.amount <= 100 ? 5 : v.amount <= 2000 ? 50 : 500;
-  changeVal(h, k, Math.max(0, cur + step * +el.dataset.s), false, e);
+  changeVal(h, k, Math.max(0, cur + qtyStep(h, v) * +el.dataset.s), false, e);
 };
-actions['h-amt'] = (el, e) => {
-  e.stopPropagation();
-  const h = habitById(el.dataset.id), k = el.dataset.d, v = versionAt(h, k);
-  openModal('amt', `<form data-form="h-amt" data-id="${h.id}" data-d="${k}"><header><h2>${esc(h.emoji)} ${esc(h.name)}</h2><button type="button" class="icon-btn" data-action="close">✕</button></header>
-    <div class="mbody"><label class="field"><span>Wie viel ${h.unit ? esc(h.unit) : ''}? (Ziel: ${fmtNum(v.amount)})</span>
-    <input name="v" inputmode="decimal" value="${fmtNum(logVal(k, h.id) || 0)}" autocomplete="off"></label></div>
-    <footer><span class="grow"></span><button class="btn primary">Speichern</button></footer></form>`, 'small');
-  setTimeout(() => { const i = $('#modalRoot input'); i.focus(); i.select(); }, 50);
+actions['h-amt'] = (el, e) => { e.stopPropagation(); openQty(habitById(el.dataset.id), el.dataset.d); };
+// Menge eintragen: große Zahl, Schnellknöpfe, Ziel-Hinweis
+function openQty(h, k){
+  if (k > todayKey()) return toast('Das geht erst an dem Tag 😉');
+  const v = versionAt(h, k) || curVersion(h), val = logVal(k, h.id) || 0, st = qtyStep(h, v), g = habitGoal(h), gs = g && goalStatus(g);
+  const chips = [...new Set(st <= 1 ? [1, 2, 5, 10] : [Math.max(1, Math.round(st / 2)), st, st * 2, st * 5])];
+  const info = [v.amount ? `Tagesziel: ${fmtNum(v.amount)}` : '', gs ? `🎯 ${esc(g.title)}: ${fmtNum(gs.v)} / ${fmtNum(gs.t)}${gs.reached ? ' ✓' : ` – noch ${fmtNum(gs.t - gs.v)}`}` : ''].filter(Boolean).join('<br>');
+  openModal('amt', `<form data-form="h-amt" data-id="${h.id}" data-d="${k}" style="--c:${h.color}"><header><div><h2>${esc(h.emoji)} ${esc(h.name)}</h2><small>${esc(dayTitle(k))}</small></div><button type="button" class="icon-btn" data-action="close">✕</button></header>
+    <div class="mbody">
+      <div class="qty-big"><button type="button" data-action="qty-add" data-n="-${st}" aria-label="minus ${st}">−</button>
+        <label><input name="v" inputmode="decimal" value="${fmtNum(val)}" autocomplete="off" aria-label="Menge"><span>${esc(h.unit || 'Menge')}</span></label>
+        <button type="button" data-action="qty-add" data-n="${st}" aria-label="plus ${st}">+</button></div>
+      <div class="qty-chips">${chips.map(n => `<button type="button" class="chip-btn" data-action="qty-add" data-n="${n}">+${fmtNum(n)}</button>`).join('')}</div>
+      ${info ? `<p class="hint center">${info}</p>` : ''}
+    </div>
+    <footer>${val ? `<button type="button" class="btn ghost" data-action="qty-zero">Auf 0</button>` : ''}<span class="grow"></span><button class="btn primary">Speichern</button></footer></form>`, 'small');
+  if (!isNarrow()) setTimeout(() => { const i = $('#modalRoot [name=v]'); i && (i.focus(), i.select()); }, 50);
+}
+actions['qty-add'] = el => {
+  const i = $('#modalRoot [name=v]'); let n = parseNum(i.value); if (!isFinite(n)) n = 0;
+  i.value = fmtNum(Math.max(0, n + +el.dataset.n)); haptic(6);
+  i.classList.remove('bump'); void i.offsetWidth; i.classList.add('bump');
 };
+actions['qty-zero'] = () => { $('#modalRoot [name=v]').value = '0'; $('#modalRoot form').requestSubmit(); };
 forms['h-amt'] = f => {
   const h = habitById(f.dataset.id), k = f.dataset.d, n = parseNum(f.elements.v.value);
   if (!isFinite(n) || n < 0) return toast('Bitte eine Zahl eingeben');
   closeModal(); changeVal(h, k, n, false);
+  if (n > 0 && isQtyHabit(h) && !versionAt(h, k).amount) toast(`✓ ${fmtNum(n)} ${h.unit || ''} eingetragen`);
 };
 actions['day'] = el => { ui.day = el.dataset.d; render(); };
 actions['pause-toggle'] = el => {
@@ -306,10 +331,14 @@ function openHabitSheet(id, k){
       ${prog ? `<button class="btn" data-action="pg-view" data-id="${h.programId}">▶ Training</button>` : ''}
       ${h.timer && !done && k <= todayKey() ? `<button class="btn" data-action="h-timer" data-id="${h.id}" data-d="${k}">⏱ ${h.timer} min</button>` : ''}
       ${!done && h.mini && k <= todayKey() ? `<button class="btn" data-action="h-mini" data-id="${h.id}" data-d="${k}">⚡ Mini</button>` : ''}
-      ${k <= todayKey() ? `<button class="btn primary" data-action="h-sheet-toggle" data-id="${h.id}" data-d="${k}">${done ? '↺ Nicht erledigt' : '✓ Erledigt'}</button>` : ''}
+      ${k <= todayKey() ? `<button class="btn primary" data-action="h-sheet-toggle" data-id="${h.id}" data-d="${k}">${qtyAsk(h, k) ? (done ? '✎ Menge ändern' : '＋ Eintragen') : done ? '↺ Nicht erledigt' : '✓ Erledigt'}</button>` : ''}
     </footer>`, 'sheet');
 }
-actions['h-sheet-toggle'] = (el, e) => { closeModal(); actions['h-toggle'](el, e); };
+actions['h-sheet-toggle'] = (el, e) => {
+  const h = habitById(el.dataset.id), k = el.dataset.d;
+  if (qtyAsk(h, k)) return openQty(h, k);          // ersetzt das Fenster direkt (kein Zurück-Gewackel)
+  closeModal(); actions['h-toggle'](el, e);
+};
 
 // Kleines Wochenraster (Spalte = Woche, Zeile = Wochentag)
 function heatHTML(h, weeks){
