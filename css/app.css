@@ -560,7 +560,13 @@ body.gated #view,body.gated .side,body.gated .bnav{display:none}
   .card-h h2{font-size:20px}
   .vhead{margin:4px 4px 14px}
   .vhead h1{font-size:30px}
+  .vhead{flex-wrap:wrap;row-gap:10px}
+  .vhead h1{flex:1 1 auto;min-width:0}
+  .vhead > .grow{display:none}
+  .vhead .menu-btn{order:2}
+  .vhead-r{order:3;margin-left:auto;flex-wrap:wrap;justify-content:flex-end}
   .vhead-r .btn{padding:8px 13px}
+  body{overflow-x:clip}
   .yr b{min-width:70px;font-size:14px}
   .menu-btn{display:grid}
   .hero{height:300px;border-radius:24px;margin-bottom:12px}
@@ -573,7 +579,11 @@ body.gated #view,body.gated .side,body.gated .bnav{display:none}
   .hero-ring{right:16px;bottom:16px;width:100px;height:100px}
   .hero-ring b{font-size:22px}
   .hero-menu{display:grid;place-items:center;position:absolute;right:12px;top:14px;z-index:3;width:40px;height:40px;border-radius:14px;background:rgba(20,14,40,.35);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(10px)}
-  .hero-menu svg{width:20px;height:20px}
+  .hero-menu svg,.menu-btn svg{width:20px;height:20px}
+  .menu-btn{position:relative}
+  .hero-menu .sync-dot,.menu-btn .sync-dot{position:absolute;top:6px;right:6px;display:none}
+  .hero-menu .sync-dot:is([data-state=error],[data-state=offline]),.menu-btn .sync-dot:is([data-state=error],[data-state=offline]){display:block}
+  .hero-menu:active,.menu-btn:active{transform:scale(.9)}
   .hero-back{left:16px;bottom:16px}
   .habits .card-h{gap:8px}
   .week{width:100%;justify-content:space-between;gap:3px;order:3}
@@ -598,16 +608,49 @@ body.gated #view,body.gated .side,body.gated .bnav{display:none}
   .modal footer .btn{flex:1 1 auto}
   .modal footer .grow{display:none}
   #toast{bottom:calc(96px + var(--safe-b))}
-  .bnav{display:flex;position:fixed;left:10px;right:10px;bottom:calc(10px + var(--safe-b));z-index:30;padding:6px;border-radius:24px;background:rgba(28,22,50,.88);border:1px solid var(--line2);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 20px 40px -12px rgba(0,0,0,.8);justify-content:space-around;align-items:center}
-  .bnav button{display:flex;flex-direction:column;align-items:center;gap:1px;font-size:10.5px;font-weight:800;color:var(--muted);padding:6px 8px;border-radius:16px;min-width:58px}
-  .bnav button .ic{font-size:19px;line-height:1.2}
-  .bnav button.active{color:var(--text);background:rgba(255,178,122,.13)}
-  .bnav .fab{min-width:0;width:52px;height:52px;border-radius:18px;background:linear-gradient(135deg,#ffb27a,#ff8fb8 55%,#9d8cff);color:#1a1433;font-size:26px;font-weight:900;display:grid;place-items:center;padding:0;box-shadow:0 10px 24px -8px rgba(255,143,184,.8)}
-  html.modal-on .bnav{display:none}
+  .bnav{display:flex;position:fixed;left:10px;right:10px;bottom:calc(10px + var(--safe-b));z-index:30;padding:6px;gap:2px;border-radius:24px;background:rgba(28,22,50,.9);border:1px solid var(--line2);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 20px 40px -12px rgba(0,0,0,.8);align-items:stretch;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+  .bnav button{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:54px;font-size:10.5px;font-weight:800;color:var(--muted);padding:6px 2px;border-radius:18px;white-space:nowrap;transition:transform .2s var(--spring),background .25s,color .25s}
+  .bnav button .ic{font-size:21px;line-height:1.15;filter:grayscale(.45) opacity(.8);transition:filter .25s,transform .3s var(--spring)}
+  .bnav button.active{color:var(--text);background:rgba(255,178,122,.14)}
+  .bnav button.active .ic{filter:none;transform:translateY(-1px) scale(1.08)}
+  .bnav button:active{transform:scale(.9)}
+  html.modal-on .bnav,html.tp-open .bnav,html.kb .bnav{display:none}
+  html.kb main{padding-bottom:24px}
 }
-@media (max-width:370px){ .hgrid{grid-template-columns:1fr} }
+@media (max-width:370px){ .hgrid{grid-template-columns:1fr} .bnav button{font-size:9.5px} }
+@media (hover:none){
+  .habit:hover,.habit .play:hover,.moods button:not(.on):hover,.pix i[data-action]:hover,.hs[data-action]:hover{transform:none}
+  .habit:hover{background:rgba(255,255,255,.035)}
+  .habit:active{transform:scale(.97)}
+  .hs[data-action]:active{transform:scale(.98)}
+}
 @media (prefers-reduced-motion:reduce){ *{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important} }
 
 /* Tastatur-Fokus sichtbar, aber nur bei Tastaturbedienung */
 :focus-visible{outline:2px solid rgba(157,140,255,.7);outline-offset:2px}
+:is(input,textarea,select):focus-visible{outline:none}
 .habit:focus-visible{outline-offset:-2px}
+
+/* ---------- Tages-Fenster (aus der Statistik) ---------- */
+.dm-list{display:flex;flex-direction:column;gap:8px}
+.dm-row{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:18px;background:rgba(255,255,255,.04);border:1px solid var(--line);transition:background .25s,border-color .25s}
+.dm-row.done{background:color-mix(in srgb,var(--c) 12%,transparent);border-color:color-mix(in srgb,var(--c) 35%,transparent)}
+.dm-row.done .check{background:var(--c);border-color:var(--c);box-shadow:0 0 14px -2px var(--c)}
+.dm-row.done .check svg{stroke-dashoffset:0}
+.dm-row.part .check{background:color-mix(in srgb,var(--c) 30%,transparent)}
+.dm-emo{font-size:22px;width:28px;text-align:center;flex:none}
+.dm-txt{flex:1;min-width:0;display:flex;flex-direction:column}
+.dm-txt b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dm-txt small{color:var(--muted);font-size:12.5px;font-weight:700}
+.dm-amt{display:flex;gap:6px;flex:none}
+.dm-amt button,.dm-mini{width:34px;height:34px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid var(--line);font-size:18px;font-weight:800;display:grid;place-items:center;flex:none}
+.dm-amt button:active,.dm-mini:active{transform:scale(.9)}
+.dm-mini{font-size:15px}
+.dm-mood{display:flex;flex-direction:column;gap:10px}
+.dm-mood .jinput{margin:0}
+.dm-list .empty.small{padding:18px 0}
+/* Klickbare Statistik-Elemente */
+.hs[data-action]{cursor:pointer;transition:transform .25s var(--spring),border-color .25s}
+@media (hover:hover){ .hs[data-action]:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--c) 40%,var(--line))} }
+.heat i[data-action]{cursor:pointer}
+@media (hover:hover){ .heat i[data-action]:hover{outline:2px solid rgba(255,255,255,.5);outline-offset:1px} }

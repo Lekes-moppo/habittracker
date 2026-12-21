@@ -2,15 +2,17 @@
    App-Kern: Navigation, Zeichnen, zentrale Ereignisse
    ========================================================= */
 const ICONS = {
-  menu:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg>',
+  gear:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
 };
-// [Ansicht, Name, Symbol, in der Handy-Leiste?]
-const NAV = [['today', 'Heute', '☀️', 1], ['stats', 'Statistik', '📊', 1], ['habits', 'Gewohnheiten', '🌱', 0], ['journal', 'Journal', '📔', 1], ['training', 'Training', '🏋️', 1]];
+// [Ansicht, Name, Symbol, kurzer Name für die Handy-Leiste]
+const NAV = [['today', 'Heute', '☀️', 'Heute'], ['stats', 'Statistik', '📊', 'Statistik'], ['habits', 'Gewohnheiten', '🌱', 'Gewohnh.'], ['journal', 'Journal', '📔', 'Journal'], ['training', 'Training', '🏋️', 'Training']];
+// Zahnrad oben rechts (Handy): direkt zu den Einstellungen, Punkt zeigt Sync-Probleme
+const gearBtn = cls => `<button class="${cls}" data-action="go" data-v="settings" aria-label="Einstellungen">${ICONS.gear}<i class="sync-dot" data-state="${syncState}"></i></button>`;
 
 // Kopf für Unterseiten (am Handy mit Menü-Knopf)
 function viewHead(title, right = ''){
   return `<header class="vhead"><h1>${title}</h1><span class="grow"></span><div class="vhead-r">${right}</div>
-    <button class="icon-btn menu-btn" data-action="menu" aria-label="Menü">${ICONS.menu}</button></header>`;
+    ${gearBtn('icon-btn menu-btn')}</header>`;
 }
 
 function sideNav(){
@@ -23,9 +25,7 @@ function sideNav(){
     <button class="sync" data-action="go" data-v="settings"><i class="sync-dot" data-state="${syncState}"></i><span class="sync-txt">${STATE_TXT[syncState]}</span></button>`;
 }
 function bottomNav(){
-  const items = NAV.filter(n => n[3]);
-  const btn = ([v, l, e]) => `<button class="${ui.view === v ? 'active' : ''}" data-action="go" data-v="${v}"><span class="ic">${e}</span>${l}</button>`;
-  return items.slice(0, 2).map(btn).join('') + `<button class="fab" data-action="h-new" aria-label="Neue Gewohnheit">＋</button>` + items.slice(2).map(btn).join('');
+  return NAV.map(([v, l, e, s]) => `<button class="${ui.view === v ? 'active' : ''}" data-action="go" data-v="${v}" aria-label="${l}"${ui.view === v ? ' aria-current="page"' : ''}><span class="ic">${e}</span>${s}</button>`).join('');
 }
 
 function render(){
@@ -40,19 +40,12 @@ function render(){
 
 actions['go'] = el => {
   const v = el.dataset.v;
+  if (el.closest('.bnav')) haptic(6);
   if (v === 'today') { ui.day = todayKey(); todayEnter = true; }
   if (v === ui.view) { dropModal(); render(); scrollTo({ top:0, behavior:'smooth' }); return; }
   go(v);
 };
 actions['close'] = () => closeModal();
-// Handy: Menü mit allen Bereichen
-actions['menu'] = () => {
-  openModal('menu', `<header><h2>Habit ${esc(db.profile.year || 2027)}</h2><button class="icon-btn" data-action="close">✕</button></header>
-    <div class="mbody menu-list">
-      ${[...NAV, ['settings', 'Einstellungen', '⚙️']].map(([v, l, e]) => `<button class="nav-item ${ui.view === v ? 'active' : ''}" data-action="go" data-v="${v}"><span class="ic">${e}</span>${l}</button>`).join('')}
-      <div class="sync"><i class="sync-dot" data-state="${syncState}"></i><span class="sync-txt">${STATE_TXT[syncState]}</span></div>
-    </div>`, 'sheet');
-};
 
 /* ---------- Zentrale Ereignisse ---------- */
 document.addEventListener('click', e => {
@@ -61,6 +54,10 @@ document.addEventListener('click', e => {
   const fn = actions[el.dataset.action];
   if (fn) fn(el, e);
 });
+// Handy: solange ein Eingabefeld aktiv ist (Tastatur offen), Leiste ausblenden
+const isField = el => el && (/TEXTAREA|SELECT/.test(el.tagName) || (el.tagName === 'INPUT' && !/checkbox|radio|button|submit|range|color|file/.test(el.type)));
+document.addEventListener('focusin', e => { if (isField(e.target)) document.documentElement.classList.add('kb'); });
+document.addEventListener('focusout', () => setTimeout(() => { if (!isField(document.activeElement)) document.documentElement.classList.remove('kb'); }, 60));
 document.addEventListener('submit', e => {
   const fn = forms[e.target.dataset.form]; if (!fn) return;
   e.preventDefault(); fn(e.target, e);

@@ -22,7 +22,7 @@ function heroHTML(k){
     ${sceneSVG(ph, dayScore(k))}
     <div class="hero-txt"><h1>${title}</h1><p>${isT ? longDate(k) + ' · ' : ''}${yline}</p>${motto}</div>
     <div class="hero-stats" id="heroStats">${heroStats()}</div>
-    <button class="hero-menu" data-action="menu" aria-label="Menü">${ICONS.menu}</button>
+    ${gearBtn('hero-menu')}
     <div class="hero-ring" id="heroRing">${ringHTML(k)}</div>
     ${isT ? '' : `<button class="hero-back" data-action="day" data-d="${tk}">↩ Zu heute</button>`}
   </section>`;
@@ -148,8 +148,8 @@ actions['mood'] = el => {
   const k = el.dataset.d, m = +el.dataset.m, j = db.journal[k] = db.journal[k] || {};
   j.mood = j.mood === m ? null : m;
   if (!j.mood && !j.text) delete db.journal[k];
-  save();
-  $$('.moods button').forEach(b => b.classList.toggle('on', +b.dataset.m === (j.mood || 0)));
+  save(); if (modalOpen) needRender = true;
+  $$(`.moods button[data-d="${k}"]`).forEach(b => b.classList.toggle('on', +b.dataset.m === (j.mood || 0)));
   if (j.mood) { haptic(10); if (j.mood >= 4) burst(...centerOf(el), MOODS[m - 1][2], 10); }
 };
 // Text automatisch speichern (ohne Neuzeichnen)
@@ -160,7 +160,7 @@ document.addEventListener('input', e => {
   jT = setTimeout(() => {
     const t = e.target.value, j = db.journal[k] = db.journal[k] || {};
     j.text = t; if (!j.mood && !t.trim()) delete db.journal[k];
-    save();
+    save(); if (modalOpen) needRender = true;
   }, 500);
 });
 
@@ -217,7 +217,7 @@ function changeVal(h, k, val, mini, ev){
   if (k > todayKey()) return toast('Das geht erst an dem Tag 😉');
   const before = dayScore(k).p, wasDone = creditOn(h, k) >= .999;
   setVal(k, h.id, val, mini); save();
-  paintAfter(h, k);
+  if (ui.view === 'today') paintAfter(h, k); else if (modalOpen) needRender = true; else render();
   const nowDone = creditOn(h, k) >= .999, after = dayScore(k).p;
   if (nowDone && !wasDone) {
     haptic();
@@ -318,7 +318,7 @@ function heatHTML(h, weeks){
   for (let w = 0; w < weeks; w++) for (let d = 0; d < 7; d++) {
     const k = dKey(addDays(start, w * 7 + d)), c = creditOn(h, k);
     const cls = k > tk || k < h.start ? 'f' : c >= .999 ? (isMini(k, h.id) ? 'mi' : 'd') : c > 0 ? 'p' : plannedOn(h, k) && k < tk ? 'm' : isPause(k) ? 'z' : '';
-    cells += `<i class="${cls}" style="grid-column:${w + 1};grid-row:${d + 1}" title="${shortDate(k)}"></i>`;
+    cells += `<i class="${cls}" style="grid-column:${w + 1};grid-row:${d + 1}" title="${shortDate(k)}"${cls === 'f' ? '' : ` data-action="day-open" data-d="${k}"`}></i>`;
   }
   return `<div class="heat" style="--c:${h.color};grid-template-columns:repeat(${weeks},1fr)">${cells}</div>`;
 }

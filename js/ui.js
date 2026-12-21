@@ -88,6 +88,7 @@ function ask(text, { ok = 'OK', cancel = 'Abbrechen', danger = false, title = ''
    Reihenfolge: Rückfrage → Fenster → Unterseite → Heute → App verlassen.
    Der Trainingsplayer hat eigene Regeln (js/training/tp-bridge.js).
    Dieser Listener wird VOR dem des Trainingsplayers registriert. */
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 addEventListener('popstate', () => {
   if (modalIgnorePop) { modalIgnorePop = false; return; }
   if (typeof tpIgnorePop !== 'undefined' && tpIgnorePop) return;

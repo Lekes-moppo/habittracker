@@ -20,7 +20,7 @@ function yearPixels(y){
       if (d > n) { html += '<i class="x"></i>'; continue; }
       const k = `${mk}-${pad(d)}`, lv = pixLevel(k), s = dayScore(k), j = db.journal[k];
       const tip = `${shortDate(k)}${s.pause ? ' · Pause' : s.total ? ` · ${s.nDone}/${s.total}` : ''}${j && j.mood ? ' · ' + MOODS[j.mood - 1][0] : ''}`;
-      html += `<i class="${lv} ${k === tk ? 't' : ''}" ${lv === 'f' ? '' : `data-action="goto-day" data-d="${k}"`} title="${tip}"></i>`;
+      html += `<i class="${lv} ${k === tk ? 't' : ''}" ${lv === 'f' ? '' : `data-action="day-open" data-d="${k}"`} title="${tip}"></i>`;
     }
   }
   return html;
@@ -51,7 +51,7 @@ views.stats = () => {
   return `${viewHead('Statistik', yearSel)}
   <div class="grid">
     <section class="card year span8">
-      <div class="card-h wrap"><div><h2>Mein ${y}</h2><div class="sub">${future ? `Noch ${daysBetween(tk, a)} Tage – dann füllt sich hier Tag für Tag dein Jahr ✨` : 'Jeder Tag ein Pixel – je heller, desto mehr geschafft. Antippen öffnet den Tag.'}</div></div>
+      <div class="card-h wrap"><div><h2>Mein ${y}</h2><div class="sub">${future ? `Noch ${daysBetween(tk, a)} Tage – dann füllt sich hier Tag für Tag dein Jahr ✨` : 'Jeder Tag ein Pixel – je heller, desto mehr geschafft. Tippe einen Tag an, um ihn anzusehen oder nachzutragen.'}</div></div>
         <span class="grow"></span>
         <div class="ystats"><span class="ystat">✅ Perfekte Tage <b>${ps.perfect}</b></span><span class="ystat">⭐ Durchschnitt <b>${pct(ps.avg)}</b></span>
           <span class="ystat">🏆 Längste Serie <b>${best}</b></span><span class="ystat">🌴 Pausen <b>${ps.pauses}</b></span><span class="ystat">📔 Journal <b>${jCount}</b></span></div></div>
@@ -75,7 +75,7 @@ views.stats = () => {
 };
 function habitStatCard(h, y){
   const st = streakOf(h), best = bestStreak(h), rate = habitRate(h), n = doneCount(h, `${y}-01-01`, `${y}-12-31`);
-  return `<section class="card hs ${isArchived(h) ? 'dim' : ''}" style="--c:${h.color}">
+  return `<section class="card hs ${isArchived(h) ? 'dim' : ''}" style="--c:${h.color}" data-action="h-open" data-id="${h.id}" data-d="${todayKey()}" tabindex="0" role="button" aria-label="${esc(h.name)} – Details">
     <div class="hs-top"><span class="hs-emo">${esc(h.emoji)}</span><div><b>${esc(h.name)}</b><small>${esc(rhythmLabel(h))}${isArchived(h) ? ' · archiviert' : ''}</small></div></div>
     <div class="nums"><div><b>🔥 ${st.n}</b><small>Serie</small></div><div><b>🏆 ${best}</b><small>Rekord</small></div><div><b>${pct(rate)}</b><small>30 Tage</small></div><div><b>${n}</b><small>mal ${y}</small></div></div>
     ${heatHTML(h, 20)}
