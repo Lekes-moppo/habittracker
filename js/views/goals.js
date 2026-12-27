@@ -113,7 +113,7 @@ function goalViewHTML(g){
           <button class="check" data-action="gs-toggle" data-id="${g.id}" data-s="${x.id}" aria-pressed="${!!x.done}" aria-label="${esc(x.t)}"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
           <div class="gs-t" data-action="gs-edit" data-id="${g.id}" data-s="${x.id}" role="button" tabindex="0"><b>${esc(x.t)}</b><small>${x.done ? `✓ geschafft am ${shortDate(x.done)}` : x.due ? `${shortDate(x.due)} · ${relDays(x.due)}` : 'ohne Termin'}</small></div>
           <button class="icon-btn sm" data-action="gs-edit" data-id="${g.id}" data-s="${x.id}" aria-label="Etappe bearbeiten">✎</button></div>`).join('') || '<p class="hint">Noch keine Etappen – leg unten die erste an.</p>'}</div>
-      <form class="gv-add" data-form="gs-add" data-id="${g.id}"><input name="t" placeholder="Neue Etappe, z. B. Mathe-Klausur" maxlength="60" autocomplete="off"><input type="date" name="d"><button class="btn primary">＋ Hinzufügen</button></form>`;
+      <form class="gv-add" data-form="gs-add" data-id="${g.id}"><input name="t" placeholder="Neue Etappe, z. B. Mathe-Klausur" maxlength="60" autocomplete="off">${optIn('date', 'd', '', 'aria-label="Termin, optional"')}<button class="btn primary">＋ Hinzufügen</button></form>`;
   }
   return `<header class="hs-head" style="--c:${c}"><span class="hs-emo">${esc(g.emoji || '🎯')}</span><div><h2>${esc(g.title)}</h2><small>${isPeriodic(g) ? 'Ziel ' + PERIOD_TXT[periodOf(g)][0] : GOAL_KINDS.find(k => k[0] === g.kind)[2] + ' · ' + g.year}</small></div>
       <button type="button" class="icon-btn" data-action="close">✕</button></header>

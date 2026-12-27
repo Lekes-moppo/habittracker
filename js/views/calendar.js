@@ -243,7 +243,7 @@ function dragStart(){
   document.documentElement.classList.add('dragging'); s.el.classList.add('drag-src');
   getSelection()?.removeAllRanges();
   if (!s.size) {
-    const g = s.ghost = s.el.cloneNode(true); g.removeAttribute('data-drag'); g.classList.remove('drag-src'); g.classList.add('ghost');
+    const g = s.ghost = s.el.cloneNode(true); g.removeAttribute('data-drag'); g.classList.remove('drag-src'); g.classList.add('drag-ghost');
     s.gw = Math.min(r.width, 260); s.gx = clamp(s.x0 - r.left, 0, s.gw); s.gy = clamp(s.y0 - r.top, 0, r.height);
     g.style.cssText += `;left:0;top:0;width:${s.gw}px;height:${r.height}px;--hh:${hourH()}px`;
     g.insertAdjacentHTML('beforeend', '<i class="ghost-t" hidden></i>');            // zeigt die neue Uhrzeit über dem Finger

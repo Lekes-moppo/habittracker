@@ -225,7 +225,7 @@ function planChoices(t, rest){
   const tk = todayKey(), b = (d, e, l, s) => `<button type="button" class="pick" data-action="pl-put" data-id="${t.id}" data-r="${rest ? 1 : ''}" data-d="${d}"><span>${e}</span><b>${l}</b><small>${s}</small></button>`;
   const tm = addDaysKey(tk, 1), n2 = addDaysKey(tk, 2), nm = nextMonday(), td = rest || t.date;
   return `<div class="picks">${rest ? '' : b(tk, '☀️', 'Heute', shortDate(tk))}${b(tm, '🌅', 'Morgen', shortDate(tm))}${rest || !td ? b(n2, '🌤️', 'Übermorgen', shortDate(n2)) : ''}${b(nm, '📆', nm > addDaysKey(tk, 7) ? 'Montag drauf' : 'Nächsten Montag', shortDate(nm))}${td ? b('', '📥', 'TD-Liste', 'ohne Datum') : ''}</div>
-    <div class="field"><span>Oder an einem anderen Tag</span><div class="put-row"><input type="date" name="d" value="${rest ? '' : t.date || ''}" aria-label="Tag"><input type="time" name="h" value="${rest ? '' : t.time || ''}" aria-label="Uhrzeit, optional"><button class="btn">Einplanen</button></div></div>`;
+    <div class="field"><span>Oder an einem anderen Tag</span><div class="put-row"><input type="date" name="d" value="${rest ? '' : t.date || ''}" aria-label="Tag">${optIn('time', 'h', rest ? '' : t.time, 'aria-label="Uhrzeit, optional"')}<button class="btn">Einplanen</button></div></div>`;
 }
 function openRest(t){
   openModal('rest', `<form data-form="pl-put" data-id="${t.id}" data-r="1"><header><div><h2>Rest neu einplanen?</h2><small>${t.pct} % von „${esc(t.title)}“ geschafft 💪${t.dur ? ` · Rest etwa ${fmtDur(restDur(t))}` : ''}</small></div><button type="button" class="icon-btn" data-action="pl-keep" aria-label="Schließen">✕</button></header>
@@ -295,15 +295,15 @@ function itemFormHTML(){
     ${t && !taskDone(t) ? `<button type="button" class="pe-prog" data-action="pl-prog" data-id="${t.id}" style="--c:${t.color};--p:${t.pct || 0}%"><i></i><b>${t.pct || 0} % geschafft</b><span>Fortschritt eintragen</span></button>` : ''}
     ${ev ? `<label class="switch"><input type="checkbox" data-action="pe-allday" ${p.allday ? 'checked' : ''}><i></i>Ganztägig</label>
       ${p.allday ? `<div class="two"><label class="field"><span>Tag</span><input type="date" name="date" value="${p.date}"></label>
-          ${p.rep ? '' : `<label class="field"><span>Bis <em>optional</em></span><input type="date" name="to" value="${p.to}"></label>`}</div>`
+          ${p.rep ? '' : `<label class="field"><span>Bis <em>optional</em></span>${optIn('date', 'to', p.to)}</label>`}</div>`
         : `<label class="field"><span>Tag</span><input type="date" name="date" value="${p.date}"></label>
           <div class="two"><label class="field"><span>Von</span><input type="time" name="start" value="${p.start}"></label><label class="field"><span>Bis</span><input type="time" name="end" value="${p.end}"></label></div>`}
       <div class="field"><span>Wiederholen</span>${peSeg('rep', p.rep, REPS)}</div>
-      ${p.rep ? `<label class="field"><span>Letzter Termin spätestens am <em>optional, z. B. Semesterende</em></span><input type="date" name="until" value="${p.until}"></label>` : ''}`
+      ${p.rep ? `<label class="field"><span>Letzter Termin spätestens am <em>optional, z. B. Semesterende</em></span>${optIn('date', 'until', p.until)}</label>` : ''}`
     : `<div class="field"><span>Wann?</span>${peSeg('sched', p.sched ? '1' : '', [['', '📥 TD-Liste'], ['1', '📅 An einem Tag']])}</div>
-      ${p.sched ? `<div class="two"><label class="field"><span>Tag</span><input type="date" name="date" value="${p.date}"></label><label class="field"><span>Uhrzeit <em>optional</em></span><input type="time" name="time" value="${p.time}"></label></div>` : ''}
+      ${p.sched ? `<div class="two"><label class="field"><span>Tag</span><input type="date" name="date" value="${p.date}"></label><label class="field"><span>Uhrzeit <em>optional</em></span>${optIn('time', 'time', p.time)}</label></div>` : ''}
       <div class="two"><label class="field"><span>Dauer</span><select name="dur">${durs.map(m => `<option value="${m}" ${m === (p.dur || 0) ? 'selected' : ''}>${m ? fmtDur(m) : 'offen'}</option>`).join('')}</select></label>
-        <label class="field"><span>Fällig bis <em>optional</em></span><input type="date" name="due" value="${p.due}"></label></div>`}
+        <label class="field"><span>Fällig bis <em>optional</em></span>${optIn('date', 'due', p.due)}</label></div>`}
     ${db.goals.length ? `<label class="field"><span>Zählt für Ziel <em>optional</em></span><select name="goalId"><option value="">Kein Ziel</option>${db.goals.map(g => `<option value="${g.id}" ${g.id === p.goalId ? 'selected' : ''}>${esc((g.emoji || '🎯') + ' ' + g.title)}</option>`).join('')}</select></label>` : ''}
     <label class="field"><span>Notiz <em>optional</em></span><textarea name="notes" rows="2" maxlength="1000">${esc(p.notes)}</textarea></label>
   </div>

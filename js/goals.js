@@ -232,16 +232,16 @@ function goalFormHTML(){
     <div class="field"><span>Einheit</span><input name="unit" value="${esc(g.unit)}" placeholder="${unitPh}" maxlength="20"></div>
     <div class="two"><label class="field"><span>Jetzt</span><input name="start" value="${esc(g.start)}" inputmode="decimal" placeholder="${g.fmt === 'time' ? '5:45' : '82'}"></label>
       <label class="field"><span>Ziel</span><input name="target2" value="${esc(g.target2)}" inputmode="decimal" placeholder="${g.fmt === 'time' ? '4:59' : '78'}"></label></div>
-    <div class="field"><span>Bis wann? <em>optional</em></span><input type="date" name="due" value="${g.due}"></div>
+    <div class="field"><span>Bis wann? <em>optional</em></span>${optIn('date', 'due', g.due)}</div>
     <p class="hint">Neue Werte trägst du in der Ziel-Ansicht ein – der beste zählt.</p>`;
   if (g.kind === 'steps') body = `
     ${g.id ? `<p class="hint">Etappen hinzufügen, abhaken und bearbeiten kannst du direkt in der Ziel-Ansicht.</p>` :
       `<div class="field"><span>Etappen <em>eine pro Zeile, Datum optional</em></span><textarea name="stepsText" rows="5" placeholder="Mathe 12.02.\nStatistik 19.02.\nBWL 03.03.">${esc(g.stepsText)}</textarea></div>`}
-    <div class="field"><span>Bis wann? <em>optional</em></span><input type="date" name="due" value="${g.due}"></div>`;
+    <div class="field"><span>Bis wann? <em>optional</em></span>${optIn('date', 'due', g.due)}</div>`;
   if (g.kind === 'pct') body = `
     <p class="hint">Für alles, was sich schlecht zählen lässt: Du schätzt immer mal wieder, wie weit du bist, und siehst, wie es wächst.</p>
     <div class="two"><label class="field"><span>Wo stehst du jetzt? (in %)</span><input name="start" value="${esc(g.start || '0')}" inputmode="numeric"></label>
-      <label class="field"><span>Bis wann? <em>optional</em></span><input type="date" name="due" value="${g.due}"></label></div>`;
+      <label class="field"><span>Bis wann? <em>optional</em></span>${optIn('date', 'due', g.due)}</label></div>`;
   if (['pct', 'steps', 'value'].includes(g.kind) && hs.length) body += `
     <label class="field"><span>Gewohnheit, die dafür zählt <em>optional, z. B. Lernen oder Üben</em></span><select name="linkHabit"><option value="">Keine</option>${db.habits.filter(x => !x.end || x.id === g.linkHabit).map(x => `<option value="${x.id}" ${x.id === g.linkHabit ? 'selected' : ''}>${esc(x.emoji + ' ' + x.name)}</option>`).join('')}</select></label>`;
   return `${head}<div class="mbody">

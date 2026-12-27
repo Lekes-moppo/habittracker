@@ -134,7 +134,7 @@ actions['gs-edit'] = el => {
   const g = goalById(el.dataset.id), x = g && (g.steps || []).find(s => s.id === el.dataset.s); if (!x) return;
   openModal('goalStep', `<form data-form="gs-edit" data-id="${g.id}" data-s="${x.id}" autocomplete="off"><header><div><h2>Etappe bearbeiten</h2><small>${esc(g.title)}</small></div><button type="button" class="icon-btn" data-action="goal-back" data-id="${g.id}" aria-label="Zurück">✕</button></header>
     <div class="mbody"><label class="field"><span>Name</span><input name="t" value="${esc(x.t)}" maxlength="60"></label>
-      <div class="two"><label class="field"><span>Termin <em>optional</em></span><input type="date" name="due" value="${x.due || ''}"></label>
+      <div class="two"><label class="field"><span>Termin <em>optional</em></span>${optIn('date', 'due', x.due)}</label>
       ${x.done ? `<label class="field"><span>Geschafft am</span><input type="date" name="done" value="${x.done}" max="${todayKey()}"></label>` : ''}</div></div>
     <footer><button type="button" class="btn ghost danger-text" data-action="gs-del" data-id="${g.id}" data-s="${x.id}">Löschen</button><span class="grow"></span><button type="button" class="btn" data-action="goal-back" data-id="${g.id}">Abbrechen</button><button class="btn primary">Speichern</button></footer></form>`, 'small');
 };

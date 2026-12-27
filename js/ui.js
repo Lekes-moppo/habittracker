@@ -72,6 +72,12 @@ function dropModal(state = null){
   if (wasPushed) history.replaceState(state, '');
 }
 
+/* ---------- Freiwilliges Datums-/Zeitfeld mit ✕ zum Leeren ---------- */
+const optIn = (type, name, val, attrs = '') => `<span class="opt-in"><input type="${type}" name="${name}" value="${val || ''}" ${attrs}><button type="button" class="opt-x" data-action="opt-clear" aria-label="${type === 'time' ? 'Uhrzeit' : 'Datum'} entfernen" ${val ? '' : 'hidden'}>✕</button></span>`;
+const optSync = e => { const x = e.target.closest?.('.opt-in')?.querySelector('.opt-x'); if (x) x.hidden = !e.target.value; };
+document.addEventListener('input', optSync); document.addEventListener('change', optSync);
+actions['opt-clear'] = (el, e) => { e.preventDefault(); const i = el.parentNode.querySelector('input'); i.value = ''; i.dispatchEvent(new Event('change', { bubbles:true })); };
+
 /* ---------- Rückfrage (statt confirm) → Promise<true|false> ---------- */
 function ask(text, { ok = 'OK', cancel = 'Abbrechen', danger = false, title = '' } = {}){
   $('.ask-back')?.remove();
