@@ -19,7 +19,7 @@ views.settings = () => {
       <div id="cloudBox">${cloudBoxHTML()}</div>
     </section>
     <section class="card span6">
-      <div class="card-h"><div><h2>Aus dem Zielplaner übernehmen</h2><div class="sub">Routinen, Serien, Pausentage und Trainingsprogramme</div></div></div>
+      <div class="card-h"><div><h2>Aus dem Zielplaner übernehmen</h2><div class="sub">Termine, offene Aufgaben, Routinen mit Serien, Trainingsprogramme</div></div></div>
       <p class="hint">Bestehende Einträge werden nicht überschrieben – du kannst das gefahrlos mehrmals machen. Der Zielplaner bleibt unverändert.</p>
       <div class="btn-row">
         ${typeof session !== 'undefined' && session ? `<button class="btn primary" data-action="mig-cloud">☁ Aus der Cloud</button>` : ''}

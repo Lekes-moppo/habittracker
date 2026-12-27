@@ -10,6 +10,9 @@
               start, target, entries:[{d, v}], optional due (Datum)
    - 'steps'  Etappen abhaken (Klausuren …): steps:[{id, t, due, done}],
               optional due
+   - 'pct'    selbst einschätzen (Handstand lernen): start, entries:[{id, d, v, note}],
+              der neueste Stand zählt, optional due
+   Alle: linkHabit (Gewohnheit, die unter „Dafür getan“ mitzählt), siehe js/goallog.js
    Wochen-/Monatsziele laufen ab g.from immer weiter (mit Serie).
    Jahres-, Wert- und Etappenziele gehören zu g.year.
    ========================================================= */
@@ -19,8 +22,8 @@ const isPeriodic = g => periodOf(g) !== 'year';
 const yearGoals = y => (db.goals || []).filter(g => !isPeriodic(g) && +g.year === +y);
 const PERIOD_TXT = { week:['pro Woche', 'diese Woche', 'Wochen'], month:['pro Monat', 'diesen Monat', 'Monate'], year:['im Jahr', 'dieses Jahr', 'Jahre'] };
 const GOAL_KINDS = [['habit', '🌱', 'Aus Gewohnheit', 'füllt sich beim Abhaken'], ['manual', '✋', 'Selbst zählen', '+1, wenn du weiter bist'],
-  ['value', '⏱', 'Wert erreichen', 'z. B. Pace, Gewicht'], ['steps', '✅', 'Etappen', 'z. B. Klausuren bestehen']];
-const goalColor = g => { const h = g.kind === 'habit' ? habitById(g.habitId) : null; return h ? h.color : g.kind === 'value' ? '#7cc4ff' : g.kind === 'steps' ? '#73e0bf' : '#ffd27a'; };
+  ['value', '⏱', 'Wert erreichen', 'z. B. Pace, Gewicht'], ['steps', '✅', 'Etappen', 'z. B. Klausuren bestehen'], ['pct', '📈', 'Selbst einschätzen', 'Stand in %, z. B. Handstand lernen']];
+const goalColor = g => { const h = g.kind === 'habit' ? habitById(g.habitId) : null; return h ? h.color : g.kind === 'value' ? '#7cc4ff' : g.kind === 'steps' ? '#73e0bf' : g.kind === 'pct' ? '#c79bff' : '#ffd27a'; };
 
 /* ---------- Zeiträume ---------- */
 function periodRange(g, k = todayKey()){
@@ -62,7 +65,7 @@ function periodStreak(g){
 const parseGoalVal = (s, fmt) => fmt === 'time' ? parseTime(s) : parseNum(s);
 const fmtGoalVal = (v, fmt) => fmt === 'time' ? fmtTime(v) : fmtNum(v);
 function valueInfo(g){
-  const es = [...(g.entries || [])].sort((x, y) => x.d < y.d ? -1 : 1), down = +g.target < +g.start;
+  const es = [...(g.entries || [])].sort((x, y) => x.d < y.d ? -1 : x.d > y.d ? 1 : 0), down = +g.target < +g.start;
   const cur = es.length ? es[es.length - 1].v : +g.start;
   const best = es.reduce((b, e) => down ? Math.min(b, e.v) : Math.max(b, e.v), +g.start);
   const span = Math.abs(+g.start - +g.target) || 1;
@@ -88,6 +91,11 @@ function goalStatus(g){
     const nx = open[0], reached = st.length > 0 && !open.length, late = nx && nx.due && nx.due < tk;
     return { v:done, t:st.length, p: st.length ? done / st.length : 0, exp:null, left:`${done} / ${st.length}`, reached,
       txt: reached ? '🏆 Alles geschafft!' : nx ? `Als Nächstes: ${esc(nx.t)}${nx.due ? ' · ' + relDays(nx.due) : ''}` : 'Noch keine Etappen', cls: reached ? 'win' : late ? 'behind' : '' };
+  }
+  if (g.kind === 'pct') {
+    const v = pctNow(g), l = pctSorted(g), last = l[l.length - 1], reached = v >= 100;
+    return { v, t:100, p:v / 100, exp:null, left:`${v} %`, reached, cls: reached ? 'win' : g.due && g.due < tk ? 'behind' : '',
+      txt: reached ? '🏆 Geschafft!' : (last ? `zuletzt eingeschätzt ${relDays(last.d)}` : 'Schätz ein, wo du gerade stehst') + (g.due ? ` · Ziel ${relDays(g.due)}` : '') };
   }
   const v = goalValue(g), t = +g.target || 1, p = Math.min(1, v / t), unit = g.unit ? ' ' + esc(g.unit) : '';
   const left = `${fmtNum(v)} / ${fmtNum(t)}${unit}`;
@@ -146,13 +154,9 @@ function refreshGoals(){
 }
 actions['goal-plus'] = (el, e) => {
   const g = goalById(el.dataset.id); if (!g) return;
-  if (periodOf(g) === 'year') g.current = (+g.current || 0) + 1;
-  else { const r = periodRange(g); g.counts = g.counts || {}; g.counts[r.key] = (+g.counts[r.key] || 0) + 1; }
-  save(); clearCache();
-  const s = goalStatus(g);
   haptic(); burst(...centerOf(el), '#ffd27a', 12);
-  refreshGoals(); if (modalOpen === 'goalView') goalViewRefresh(g.id);
-  if (s.reached) { celebrate(); toast(`🏆 Ziel erreicht: ${g.title}!`); }
+  goalCommit(() => manualLog(g, todayKey(), 1), goalStatus(g).v + 1 >= +g.target ? `🏆 Ziel erreicht: ${g.title}!` : `+1 · ${g.title}`);
+  if (goalStatus(g).reached) celebrate();
 };
 
 // Vorher/nachher vergleichen, um erreichte Ziele zu feiern (nach dem Abhaken)
@@ -171,6 +175,7 @@ const GOAL_IDEAS = [
   { kind:'habit', emoji:'💪', title:'300 Liegestütze pro Woche', period:'week', measure:'amount', target:300, unit:'Liegestütze' },
   { kind:'value', emoji:'🏃', title:'5 km Pace unter 5:00', fmt:'time', unit:'min/km', start:'5:45', target:'4:59' },
   { kind:'steps', emoji:'🎓', title:'Alle Klausuren bestehen', stepsText:'' },
+  { kind:'pct', emoji:'🤸', title:'Handstand lernen' },
   { kind:'manual', emoji:'📚', title:'24 Bücher lesen', period:'year', target:24, unit:'Bücher' },
 ];
 function newGoalDraft(o = {}){
@@ -187,14 +192,14 @@ actions['goal-new'] = el => {
 };
 actions['goal-edit'] = el => {
   const g = goalById(el.dataset.id); if (!g) return;
-  gd = { ...g, period:periodOf(g), step:2, target2: g.kind === 'value' ? fmtGoalVal(+g.target, g.fmt) : '', start: g.kind === 'value' ? fmtGoalVal(+g.start, g.fmt) : '', stepsText:'', due:g.due || '', from:g.from || todayKey() };
+  gd = { ...g, period:periodOf(g), step:2, target2: g.kind === 'value' ? fmtGoalVal(+g.target, g.fmt) : '', start: g.kind === 'value' ? fmtGoalVal(+g.start, g.fmt) : g.kind === 'pct' ? String(g.start || 0) : '', stepsText:'', due:g.due || '', from:g.from || todayKey() };
   openGoalForm();
 };
 function openGoalForm(){ openModal('goal', `<form data-form="goal" autocomplete="off">${goalFormHTML()}</form>`, 'sheet'); if (gd.step === 2 && !gd.title) setTimeout(() => $('#modalRoot [name=title]')?.focus(), 80); }
 function gdRead(){
   const f = $('#modalRoot form[data-form=goal]'); if (!f || !gd) return;
   const E = f.elements;
-  for (const k of ['title', 'unit', 'habitId', 'start', 'target2', 'due', 'stepsText', 'from']) if (E[k]) gd[k] = E[k].value;
+  for (const k of ['title', 'unit', 'habitId', 'start', 'target2', 'due', 'stepsText', 'from', 'linkHabit']) if (E[k]) gd[k] = E[k].value;
   for (const k of ['target', 'current']) if (E[k]) gd[k] = parseNum(E[k].value);
 }
 const seg2 = (name, cur, opts, act) => `<div class="seg">${opts.map(([v, l]) => `<button type="button" class="${cur === v ? 'on' : ''}" data-action="${act}" data-k="${name}" data-v="${v}">${l}</button>`).join('')}</div>`;
@@ -207,7 +212,7 @@ function goalFormHTML(){
 
   const hs = activeHabits(), h = habitById(g.habitId), canAmt = h && isQtyHabit(h);
   if (g.kind === 'habit' && g.measure === 'amount' && !canAmt) g.measure = 'count';
-  const ph = { habit: g.measure === 'amount' ? '300 Liegestütze pro Woche' : '3× Training pro Woche', manual:'24 Bücher lesen', value:'5 km Pace unter 5:00', steps:'Alle Klausuren bestehen' }[g.kind];
+  const ph = { habit: g.measure === 'amount' ? '300 Liegestütze pro Woche' : '3× Training pro Woche', manual:'24 Bücher lesen', value:'5 km Pace unter 5:00', steps:'Alle Klausuren bestehen', pct:'Handstand lernen' }[g.kind];
   const unitPh = g.kind === 'habit' ? (g.measure === 'amount' ? (h && h.unit) || 'Einheit' : 'mal') : g.kind === 'value' ? (g.fmt === 'time' ? 'z. B. min/km' : 'z. B. kg') : 'z. B. Bücher';
   if (!g.unit && g.kind === 'habit' && g.measure === 'amount' && h && h.unit) g.unit = h.unit;
   let body = '';
@@ -230,9 +235,15 @@ function goalFormHTML(){
     <div class="field"><span>Bis wann? <em>optional</em></span><input type="date" name="due" value="${g.due}"></div>
     <p class="hint">Neue Werte trägst du in der Ziel-Ansicht ein – der beste zählt.</p>`;
   if (g.kind === 'steps') body = `
-    ${g.id ? `<p class="hint">Etappen hinzufügen, abhaken und Termine ändern kannst du direkt in der Ziel-Ansicht.</p>` :
+    ${g.id ? `<p class="hint">Etappen hinzufügen, abhaken und bearbeiten kannst du direkt in der Ziel-Ansicht.</p>` :
       `<div class="field"><span>Etappen <em>eine pro Zeile, Datum optional</em></span><textarea name="stepsText" rows="5" placeholder="Mathe 12.02.\nStatistik 19.02.\nBWL 03.03.">${esc(g.stepsText)}</textarea></div>`}
     <div class="field"><span>Bis wann? <em>optional</em></span><input type="date" name="due" value="${g.due}"></div>`;
+  if (g.kind === 'pct') body = `
+    <p class="hint">Für alles, was sich schlecht zählen lässt: Du schätzt immer mal wieder, wie weit du bist, und siehst, wie es wächst.</p>
+    <div class="two"><label class="field"><span>Wo stehst du jetzt? (in %)</span><input name="start" value="${esc(g.start || '0')}" inputmode="numeric"></label>
+      <label class="field"><span>Bis wann? <em>optional</em></span><input type="date" name="due" value="${g.due}"></label></div>`;
+  if (['pct', 'steps', 'value'].includes(g.kind) && hs.length) body += `
+    <label class="field"><span>Gewohnheit, die dafür zählt <em>optional, z. B. Lernen oder Üben</em></span><select name="linkHabit"><option value="">Keine</option>${db.habits.filter(x => !x.end || x.id === g.linkHabit).map(x => `<option value="${x.id}" ${x.id === g.linkHabit ? 'selected' : ''}>${esc(x.emoji + ' ' + x.name)}</option>`).join('')}</select></label>`;
   return `${head}<div class="mbody">
     <div class="ed-name" style="--c:${goalColor(g)}">
       <button type="button" class="ed-emo" data-action="gd-pick" aria-label="Symbol wählen">${esc(g.emoji)}</button>
@@ -265,19 +276,23 @@ forms['goal'] = () => {
   g.title = (g.title || '').trim();
   if (!g.title) { toast('Wie heißt dein Ziel?'); return $('#modalRoot [name=title]')?.focus(); }
   const old = g.id ? goalById(g.id) : null;
-  const out = { id:g.id || uid(), title:g.title, emoji:g.emoji, year:+g.year, kind:g.kind, createdAt:g.createdAt || Date.now() };
+  const out = { ...(old || {}), linkHabit:g.linkHabit || '', id:g.id || uid(), title:g.title, emoji:g.emoji, year:+g.year, kind:g.kind, createdAt:g.createdAt || Date.now() };
   if (g.kind === 'habit' || g.kind === 'manual') {
     if (!(g.target > 0)) return toast('Bitte ein Ziel größer als 0 eingeben');
     if (g.kind === 'habit' && !habitById(g.habitId)) return toast('Wähle eine Gewohnheit');
     Object.assign(out, { period:g.period, target:g.target, unit:(g.unit || '').trim() });
     if (g.period !== 'year') out.from = g.from || todayKey();
     if (g.kind === 'habit') Object.assign(out, { habitId:g.habitId, measure:g.measure });
-    else Object.assign(out, { current: +g.current || (old && old.current) || 0, counts:(old && old.counts) || {} });
+    else Object.assign(out, { current: isFinite(+g.current) ? +g.current : (old && old.current) || 0, counts:(old && old.counts) || {} });
   } else if (g.kind === 'value') {
     const s = parseGoalVal(g.start, g.fmt), t = parseGoalVal(g.target2, g.fmt);
     if (!isFinite(s) || !isFinite(t)) return toast(g.fmt === 'time' ? 'Bitte Zeiten wie 5:30 eingeben' : 'Bitte Zahlen eingeben');
     if (s === t) return toast('Ziel und aktueller Wert sind gleich');
     Object.assign(out, { fmt:g.fmt, unit:(g.unit || '').trim(), start:s, target:t, due:g.due || '', entries:(old && old.entries) || [] });
+  } else if (g.kind === 'pct') {
+    const s = parseNum(g.start || '0');
+    if (!(s >= 0 && s < 100)) return toast('Bitte einen Stand von 0 bis 99 eingeben');
+    Object.assign(out, { start:Math.round(s), due:g.due || '', entries:(old && old.entries) || [] });
   } else {
     const steps = old ? old.steps || [] : (g.stepsText || '').split('\n').map(x => x.trim()).filter(Boolean).map(x => ({ id:uid(), ...parseStepLine(x, +g.year), done:'' }));
     Object.assign(out, { steps, due:g.due || '' });

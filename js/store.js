@@ -10,6 +10,7 @@
      programs: [ Trainingsprogramm ],                  // Format siehe js/training/tp-store.js
      trainings:[ { id, date, start, programId, programName, durationMin, done, total, note } ],
      goals:    [ Ziel ]  (Format siehe js/goals.js)
+     events:   [ Termin ], tasks: [ Aufgabe ]          // Format siehe js/plan.js
      profile:  { name, motto, year },
      savedAt
    }
@@ -23,12 +24,12 @@
 const KEY = 'habit2027.v1', UIKEY = 'habit2027.v1.ui';
 
 function emptyDb(){
-  return { version:1, habits:[], log:{}, mini:{}, journal:{}, pauses:[], programs:[], trainings:[], goals:[],
+  return { version:1, habits:[], log:{}, mini:{}, journal:{}, pauses:[], programs:[], trainings:[], goals:[], events:[], tasks:[],
     profile:{ name:'', motto:'', year:2027 }, savedAt:0 };
 }
 function ensureDb(d){
   if (!d || typeof d !== 'object' || d.version !== 1) d = emptyDb();
-  for (const k of ['habits', 'pauses', 'programs', 'trainings', 'goals']) if (!Array.isArray(d[k])) d[k] = [];
+  for (const k of ['habits', 'pauses', 'programs', 'trainings', 'goals', 'events', 'tasks']) if (!Array.isArray(d[k])) d[k] = [];
   for (const k of ['log', 'mini', 'journal']) if (!d[k] || typeof d[k] !== 'object' || Array.isArray(d[k])) d[k] = {};
   d.profile = Object.assign({ name:'', motto:'', year:2027 }, d.profile || {});
   return d;
@@ -50,4 +51,4 @@ ui.day = todayKey();          // angezeigter Tag in „Heute“
 ui.statsYear = null;          // Jahr in „Statistik“ (null = aktuelles)
 ui.jMonth = null;             // Monat im Journal (null = aktueller)
 ui.theme = 'dark';            // für den Trainingsplayer
-function saveUI(){ try { localStorage.setItem(UIKEY, JSON.stringify({ view:ui.view })); } catch (e) {} }
+function saveUI(){ try { localStorage.setItem(UIKEY, JSON.stringify({ view:ui.view, calMode:ui.calMode, calSide:ui.calSide })); } catch (e) {} }

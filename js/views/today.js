@@ -189,15 +189,17 @@ views.today = () => {
   return `${heroHTML(k)}
   ${k === todayKey() ? recapBanner() : ''}
   <div class="grid">
+    <div class="main-col">
+    ${db.habits.length || db.events.length || db.tasks.length ? agendaCard(k) : ''}
     <section class="card habits ${enter ? 'enter' : ''}">
       <div class="card-h wrap">
-        <div><h2>${esc(dayTitle(k))}</h2><div class="sub" id="habSub">${habitsSub(k)}</div></div>
+        <div><h2>Gewohnheiten</h2><div class="sub" id="habSub">${habitsSub(k)}</div></div>
         <span class="grow"></span>
         <div class="week" id="weekStrip">${weekStrip(k)}</div>
         ${db.habits.length && k <= todayKey() ? `<button class="icon-btn ${isPause(k) ? 'on' : ''}" data-action="pause-toggle" data-d="${k}" title="${isPause(k) ? 'Pause aufheben' : 'Pausentag (Urlaub, krank …)'}">🌴</button>` : ''}
       </div>
       <div id="habBody">${habitsBody(k)}</div>
-    </section>
+    </section></div>
     <div class="side-col">${db.habits.length ? goalsCard() : ''}${moodCard(k)}${streakCard()}</div>
   </div>`;
 };
@@ -282,8 +284,10 @@ actions['qty-zero'] = () => { $('#modalRoot [name=v]').value = '0'; $('#modalRoo
 forms['h-amt'] = f => {
   const h = habitById(f.dataset.id), k = f.dataset.d, n = parseNum(f.elements.v.value);
   if (!isFinite(n) || n < 0) return toast('Bitte eine Zahl eingeben');
-  closeModal(); changeVal(h, k, n, false);
-  if (n > 0 && isQtyHabit(h) && !versionAt(h, k).amount) toast(`✓ ${fmtNum(n)} ${h.unit || ''} eingetragen`);
+  const old = logVal(k, h.id) || 0, wasMini = isMini(k, h.id);
+  closeModal(); if (n === old) return;
+  changeVal(h, k, n, false);
+  toast(`${esc(h.emoji)} ${fmtNum(old)} → ${fmtNum(n)} ${h.unit || ''}`, () => changeVal(h, k, old, wasMini));
 };
 actions['day'] = el => { ui.day = el.dataset.d; render(); };
 actions['pause-toggle'] = el => {

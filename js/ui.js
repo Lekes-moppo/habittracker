@@ -9,10 +9,15 @@ let modalOpen = null, needRender = false;
 
 /* ---------- Hinweis unten ---------- */
 let toastT;
-function toast(msg){
+// undo = Funktion → Hinweis bekommt einen „Rückgängig“-Knopf und bleibt länger stehen
+function toast(msg, undo){
   const t = $('#toast'); if (!t) return;
-  t.textContent = msg; t.classList.add('on');
-  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2400);
+  t.textContent = msg; t.classList.add('on'); t.classList.toggle('act', !!undo);
+  if (undo) {
+    const b = document.createElement('button'); b.textContent = 'Rückgängig';
+    b.onclick = () => { t.classList.remove('on'); undo(); }; t.appendChild(b);
+  }
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), undo ? 5000 : 2400);
 }
 const haptic = (ms = 15) => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
 
@@ -84,6 +89,23 @@ function ask(text, { ok = 'OK', cancel = 'Abbrechen', danger = false, title = ''
   });
 }
 
+// Auswahl mit mehreren Knöpfen → Promise<Wert|null>. options = [[Wert, Text], …]
+function choose(title, text, options){
+  $('.ask-back')?.remove();
+  const back = document.createElement('div');
+  back.className = 'ask-back';
+  back.innerHTML = `<div class="ask" role="alertdialog" aria-modal="true"><h3>${esc(title)}</h3><p>${esc(text).replace(/\n/g, '<br>')}</p>
+    <div class="ask-list">${options.map(([v, l], i) => `<button class="btn ${i ? '' : 'primary'}" data-a="${esc(v)}">${esc(l)}</button>`).join('')}<button class="btn ghost" data-a="0">Abbrechen</button></div></div>`;
+  document.body.appendChild(back);
+  back.querySelector('[data-a]').focus();
+  return new Promise(res => {
+    back.addEventListener('click', e => {
+      const b = e.target.closest('[data-a]');
+      if (b || e.target === back) { back.remove(); res(b && b.dataset.a !== '0' ? b.dataset.a : null); }
+    });
+  });
+}
+
 /* ---------- Zurück-Taste (Android) ----------
    Reihenfolge: Rückfrage → Fenster → Unterseite → Heute → App verlassen.
    Der Trainingsplayer hat eigene Regeln (js/training/tp-bridge.js).
@@ -103,7 +125,8 @@ addEventListener('popstate', () => {
 function go(view){
   const from = ui.view;
   ui.view = view;
-  if (modalOpen) dropModal(view === 'today' ? null : { view });
+  if (modalOpen && view !== 'today' && from !== 'today') closeModal();      // Unterseite → Unterseite: Verlauf bleibt gleich lang
+  else if (modalOpen) dropModal(view === 'today' ? null : { view });
   else if (view !== 'today' && from === 'today') history.pushState({ view }, '');
   else if (view === 'today' && from !== 'today' && history.state && history.state.view) { modalIgnorePop = true; history.back(); }
   saveUI(); render(); scrollTo({ top:0 });

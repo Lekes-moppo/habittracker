@@ -50,7 +50,7 @@ async function pull(manual){
   if (sync.userId !== session.user.id) {           // erster Login mit diesem Konto auf diesem Gerät
     if (sync.userId) { db = emptyDb(); localStorage.setItem(KEY, JSON.stringify(db)); sync.dirty = false; }   // fremde Daten nie übernehmen
     sync.userId = session.user.id; sync.localOnly = false; saveSync();
-    const localHas = db.habits.length || Object.keys(db.journal).length;
+    const localHas = db.habits.length || db.events.length || db.tasks.length || Object.keys(db.journal).length;
     if (!remote) {
       if (localHas && !await ask('Auf diesem Gerät sind schon Daten gespeichert.\n\nSollen sie in dein Konto übernommen werden?', { ok:'Übernehmen', cancel:'Leer starten' })) {
         db = emptyDb(); localStorage.setItem(KEY, JSON.stringify(db));

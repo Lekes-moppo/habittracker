@@ -32,6 +32,17 @@
   ],
   "shortcuts": [
     {
+      "name": "Kalender öffnen",
+      "short_name": "Kalender",
+      "url": "./index.html?v=calendar",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
       "name": "Heute abhaken",
       "short_name": "Heute",
       "url": "./index.html?v=today",
